@@ -17,6 +17,9 @@ class FeatureSource:
         table (str): The name of the table containing the features.
         id_column (str): The name of the column containing feature IDs.
         contig_column (str): The name of the column containing contig IDs.
+        start_column (str): The name of the column containing the left end of each feature, 1-based.
+        end_column (str): The name of the column containing the right end of each feature, 1-based and inclusive.
+        strand_column (str): The name of the column containing the strand of each feature, "+" or "-".
         is_pseudo (str): The SQL boolean expression to determine if a feature is a pseudogene.
         mcl_table (str): The name of the MCL table.
         mcl_id_column (str): The name of the column containing feature IDs in the MCL table.
@@ -25,6 +28,9 @@ class FeatureSource:
     table: str
     id_column: str
     contig_column: str
+    start_column: str
+    end_column: str
+    strand_column: str
     is_pseudo: str
     mcl_table: str
     mcl_id_column: str
@@ -74,11 +80,13 @@ kes2021 = DatabaseSchema(
     contigs=ContigSource(table="contigs", id_column="contig_ID", length_column="Size"),
     features=[
         FeatureSource(
-            table="proteins", id_column="id", contig_column="contig_ID", is_pseudo="FALSE",
+            table="proteins", id_column="id", contig_column="contig_ID",
+            start_column="start", end_column="end", strand_column="strand", is_pseudo="FALSE",
             mcl_table="mcl30", mcl_id_column="id", mcl_family_column="clust",
         ),
         FeatureSource(
-            table="pseudogenes", id_column="pseudo_id", contig_column="contig_ID", is_pseudo="TRUE",
+            table="pseudogenes", id_column="pseudo_id", contig_column="contig_ID",
+            start_column="start", end_column="end", strand_column="strand", is_pseudo="TRUE",
             mcl_table="pmcl", mcl_id_column="pseudo_id", mcl_family_column="clust",
         ),
     ],
@@ -91,10 +99,10 @@ ESKAPEE25 = DatabaseSchema(
     contigs=ContigSource(table="contigs", id_column="contig_id", length_column="size"),
     features=[
         FeatureSource(
-            table="proteins", id_column="id", contig_column="contig_id", is_pseudo="FALSE", mcl_table="mcl", mcl_id_column="id", mcl_family_column="clust",
+            table="proteins", id_column="id", contig_column="contig_id", start_column="start", end_column="end", strand_column="strand", is_pseudo="FALSE", mcl_table="mcl", mcl_id_column="id", mcl_family_column="clust",
         ),
         FeatureSource(
-            table="pseudogenes", id_column="pseudo_id", contig_column="contig_id", is_pseudo="TRUE", mcl_table="pmcl", mcl_id_column="pseudo_id", mcl_family_column="clust",
+            table="pseudogenes", id_column="pseudo_id", contig_column="contig_id", start_column="start", end_column="end", strand_column="strand", is_pseudo="TRUE", mcl_table="pmcl", mcl_id_column="pseudo_id", mcl_family_column="clust",
         ),
     ],
 )
@@ -106,7 +114,7 @@ acinetobacter_2023 = DatabaseSchema(
     contigs=ContigSource(table="contigs", id_column="contig_ID", length_column="Size"),
     features=[
         FeatureSource(
-            table="proteins", id_column="id", contig_column="contig_ID", is_pseudo="FALSE", mcl_table="mcl30", mcl_id_column="id", mcl_family_column="clust",
+            table="proteins", id_column="id", contig_column="contig_ID", start_column="start", end_column="end", strand_column="strand", is_pseudo="FALSE", mcl_table="mcl30", mcl_id_column="id", mcl_family_column="clust",
         ),
     ],
 )
@@ -118,9 +126,21 @@ pantoea2025_v2 = DatabaseSchema(
     contigs=ContigSource(table="contigs", id_column="contig_id", length_column="contig_length"),
     features=[
         FeatureSource(
-            table="features_cds", id_column="cds_id", contig_column="contig_id", is_pseudo="FIND_IN_SET('pseudo', REPLACE(attributes, ';', ',')) > 0", mcl_table="mcls", mcl_id_column="cds_id", mcl_family_column="mcl_id",
+            table="features_cds", id_column="cds_id", contig_column="contig_id", start_column="start", end_column="end", strand_column="strand", is_pseudo="FIND_IN_SET('pseudo', REPLACE(attributes, ';', ',')) > 0", mcl_table="mcls", mcl_id_column="cds_id", mcl_family_column="mcl_id",
         ),
     ],
+)
+
+campylobacter = DatabaseSchema(
+    database="campylobacter",
+    host=HOST,
+    user=USER,
+    contigs=ContigSource(table="contigs", id_column="contig_id", length_column="`Sequence-Length`"),
+    features=[
+        FeatureSource(
+            table="features", id_column="cds_id", contig_column="contig_id", start_column="start", end_column="end", strand_column="strand", is_pseudo="FALSE", mcl_table="cogs", mcl_id_column="cds_id", mcl_family_column="mcl",
+        )
+    ]
 )
 
 
