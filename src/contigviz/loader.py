@@ -54,9 +54,12 @@ def _fetch_features(database: Database, contig_id: ContigID) -> List[Feature]:
     for source in database.schema.features:
         rows = database.query(
             f"""
-            SELECT f.{source.id_column} AS id, f.start, f.end, f.strand,
-                   ({source.is_pseudo}) AS is_pseudo,
-                   m.{source.mcl_family_column} AS protein_family
+            SELECT f.{source.id_column} AS id,
+                f.{source.start_column} AS start,
+                f.{source.end_column} AS `end`,
+                f.{source.strand_column} AS strand,
+                ({source.is_pseudo}) AS is_pseudo,
+                m.{source.mcl_family_column} AS protein_family
             FROM {source.table} f
             LEFT JOIN {source.mcl_table} m ON m.{source.mcl_id_column} = f.{source.id_column}
             WHERE f.{source.contig_column} = %s

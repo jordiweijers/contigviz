@@ -21,6 +21,7 @@ dependencies = [
 # The commands that pip puts on the PATH; each runs the main() of its module.
 [project.scripts]
 plot-contigs = "contigviz.cli.plot_contigs:main"
+plot-synteny = "contigviz.cli.synteny:main"
 
 [project.urls]
 Repository = "https://github.com/jordiweijers/contigviz"

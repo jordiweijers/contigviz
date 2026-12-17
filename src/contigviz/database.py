@@ -2,7 +2,7 @@ import logging
 import re
 import threading
 from datetime import datetime
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Union
 import mysql.connector
 from mysql.connector.constants import ClientFlag
 
@@ -43,14 +43,14 @@ class Database:
         killer.close()
         logger.info(f"Stopped the running query on MySQL (connection {self.conn.connection_id})")
 
-    def columns(self,  query: str, params: Tuple = ()) -> List[str]:
+    def columns(self, query: str, params: Union[Tuple, Dict] = ()) -> List[str]:
         """
         Get the column names of the result of a query. And additionally check that the query is a single SELECT statement and correct syntax.
         The query is wrapped in a subquery that returns no rows, so it is checked without running it. Because of that, the
         columns of the query must have unique names: give duplicates an alias, e.g. SELECT a.id, b.id AS other_id.
         Args:
-            query (str): The SQL query, with %s for each parameter.
-            params (tuple): The parameters of the query.
+            query (str): The SQL query, with %s for each parameter, or %(name)s for each named parameter.
+            params (Union[Tuple, Dict]): The parameters of the query: a tuple in the order of the %s, or a dict from name to value.
         Returns:
             List[str]: The column names of the result.
         Raises:
@@ -66,19 +66,19 @@ class Database:
                 raise ValueError(f"Query is not a single SELECT statement or has incorrect syntax that database '{self.name}' cannot execute: {e}") from e
         return columns
 
-    def query(self, query: str, params: Tuple = ()) -> List[dict]:
+    def query(self, query: str, params: Union[Tuple, Dict] = ()) -> List[Dict]:
         """
         Run a query and return its rows. The query runs in a separate thread, so Ctrl+C reaches Python while MySQL is still busy; the query is then stopped on the server too.
         Args:
-            query (str): The SQL query, with %s for each parameter.
-            params (tuple): The parameters of the query.
+            query (str): The SQL query, with %s for each parameter, or %(name)s for each named parameter.
+            params (Union[Tuple, Dict]): The parameters of the query: a tuple in the order of the %s, or a dict from name to value.
         Returns:
-            List[dict]: The rows, as dictionaries from column name to value.
+            List[Dict]: The rows, as dictionaries from column name to value.
         Raises:
             ValueError: If the query is not a single SELECT statement, has incorrect syntax or has duplicate column names.
             KeyboardInterrupt: If Ctrl+C is pressed while the query runs.
         """
-        result = {}
+        result: Dict[str] = {}
         self.columns(query, params)
         def run():
             try:

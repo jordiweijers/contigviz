@@ -12,6 +12,7 @@ from contigviz import (
 )
 from contigviz.schemas import SCHEMAS
 from contigviz.models import ID_CLASSES
+from contigviz.cli.common import setup_logging
 
 
 logger = logging.getLogger(__name__)
@@ -79,22 +80,6 @@ def parse_arguments():
     return args
 
 
-def setup_logging(log_file: Path) -> None:
-    """
-    Log the messages of this script and contigviz to the console (INFO and up) and to a file (everything). Other packages, such as matplotlib, only log their warnings.
-    Args:
-        log_file (Path): The file to append the log to.
-    """
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.INFO)
-    console_handler.setFormatter(logging.Formatter("%(message)s"))
-    file_handler = logging.FileHandler(log_file, mode="a")
-    file_handler.setFormatter(logging.Formatter("[%(asctime)s] %(levelname)-8s %(name)s: %(message)s", datefmt="%Y-%m-%d %H:%M:%S"))
-    logging.basicConfig(level=logging.WARNING, handlers=[console_handler, file_handler])
-    for name in (__name__, "contigviz"):
-        logging.getLogger(name).setLevel(logging.DEBUG)
-
-
 def read_contig_file(path: Path) -> List[str]:
     """
     Read contig IDs from a file.
@@ -141,12 +126,11 @@ def main():
     # ---------- Load the contigs and build the category rule ----------
     with Database(SCHEMAS[args.database]) as database:
         contigs = [fetch_contig(database,ContigID(contig_id)) for contig_id in contig_ids]
+        # ---------- Assign the category to contigs ----------
         rule = None
         if args.category is not None:
             category = Category(args.label or args.category.stem, args.color or CATEGORY_COLOR)
             rule = build_rule(database, category, args.id_type, args.category, args.cache, args.refresh_cache)
-
-    # ---------- Assign the category to contigs ----------
     if rule is not None:
         assign_category(contigs, rule)
     for contig in contigs:
