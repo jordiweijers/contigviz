@@ -11,10 +11,11 @@ connected by links, and you can color features and contigs by category, for exam
 
 <!-- TODO: example image -->
 
-There are two ways to use it:
+There are three ways to use it:
 
 - **`plot-contigs`**: a command that plots contigs with up to one category. Enough for most plots.
-- **The `contigviz` Python API**: the building blocks behind the command, for plots with several categories, cut-out regions or anything else you want to do in your own script.
+- **`plot-synteny`**: a command that finds the loci where a set of protein families (for example an operon) lie next to each other, and plots one example of each arrangement.
+- **The `contigviz` Python API**: the building blocks behind the commands, for plots with several categories, cut-out regions or anything else you want to do in your own script.
 
 ## Installation
 
@@ -55,7 +56,7 @@ plot-contigs -d DATABASE (-c ID [ID ...] | -f FILE) -o OUTPUT [options]
 
 | Option | Description |
 |---|---|
-| `-d`, `--database` | Database to load the contigs from: `kes2021`, `ESKAPEE25`, `pantoea2025_v2` or `acinetobacter_2023` (required). |
+| `-d`, `--database` | Database to load the contigs from: `kes2021`, `ESKAPEE25`, `pantoea2025_v2`, `acinetobacter_2023` or `campylobacter` (required). |
 | `-c`, `--contig_ids` | Contig IDs to plot, separated by spaces. |
 | `-f`, `--contig_file` | File with one contig ID per line; anything after a tab is ignored. Give either `-c` or `-f`. |
 | `-o`, `--output_file` | Output file (required). The extension sets the format: `.svg`, `.png`, `.pdf`, ... A log file `<name>.log` is written next to it. |
@@ -87,6 +88,38 @@ For more than one category, use the API.
 - A feature that crosses the end of a circular contig is drawn at both ends, with a red outline.
 - Grey links connect features of the same MCL protein family on neighboring tracks. A family with several copies
   links every copy to every copy.
+
+## `plot-synteny`
+
+```bash
+plot-synteny -d DATABASE --families ID [ID ...] -o OUTPUT [options]
+```
+
+`plot-synteny` searches the whole database for loci where features of the given MCL protein families lie next to each other. Each locus is cut out with a few flanking features, and loci with the same order of protein families, flanks included, are grouped into one arrangement. The plot shows one example locus of each arrangement, from the most common arrangement to the rarest.
+
+For example, with the IDs of the families of an operon in `operon_families.txt`, one per line:
+
+```bash
+plot-synteny -d kes2021 --families $(cat operon_families.txt) --max-gap 1 --flank 3 -o operon.svg
+```
+
+| Option | Description |
+|---|---|
+| `-d`, `--database` | Database to search (required). |
+| `--families` | MCL family IDs to search for, separated by spaces (required). |
+| `--max-gap` | Number of other features allowed between two features of the families in one locus. Default: `0`, directly next to each other. |
+| `--min-families` | Number of different families a locus must contain. Default: all of `--families`. Lower it to also find incomplete loci. |
+| `--flank` | Number of features to include on each side of a locus. Default: `2`. |
+| `-o`, `--output_file` | Output file (required). The extension sets the format: `.svg`, `.png`, `.pdf`, ... A table of all loci `<name>.tsv` and a log file `<name>.log` are written next to it. |
+
+Features are counted in order of their start on the contig, over proteins and pseudogenes together, so a pseudogene counts for `--max-gap` and `--flank` as well.
+
+### Reading the plot and the table
+
+- Each track is one example locus, labeled `Contig <ID>: <n> loci (<start>-<end>)`, where `n` is the number of loci with that arrangement.
+- Each searched family gets its own color and its own entry in the legend; other features are orange.
+- An arrangement and its reverse are the same arrangement on the other strand, so they are grouped together. The example is plotted as it lies on its contig, so examples can point in opposite directions.
+- A TSV output file also lists every locus with the number of its arrangement (as in the plot, from top to bottom), its contig, start and end, and the families of its features in order.
 
 ## The `contigviz` API
 
@@ -161,7 +194,7 @@ Everything below can be imported from `contigviz`; the docstrings describe all a
 
 | | |
 |---|---|
-| `contigviz.schemas` | The schemas of the group's databases: `kes2021`, `ESKAPEE25`, `pantoea2025_v2` and `acinetobacter_2023`. |
+| `contigviz.schemas` | The schemas of the group's databases: `kes2021`, `ESKAPEE25`, `pantoea2025_v2`, `acinetobacter_2023` and `campylobacter`. |
 | `Database(schema)` | A connection to one database. Use it in a `with` block, so it is closed afterwards. It only reads, so it cannot change the database. |
 | `fetch_contig(database, contig_id)` | Loads a contig with its proteins, pseudogenes and their protein families. |
 | `ContigID`, `ProteinID`, `PseudoID`, `FamilyID` | The kinds of ID, e.g. `ContigID("1991")`. |
@@ -205,7 +238,8 @@ To add a database, copy one of the schemas in that file and change the names; `p
 
 ```
 src/contigviz/      the package
-  cli/              the commands, e.g. plot_contigs.py for plot-contigs
+  cli/              the commands: plot_contigs.py for plot-contigs, synteny.py for plot-synteny,
+                    common.py for the logging they share
   schemas.py        the database schemas
   database.py       Database: the read-only connection
   loader.py         fetch_contig
